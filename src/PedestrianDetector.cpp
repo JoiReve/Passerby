@@ -4,6 +4,7 @@
 #include "DnnEngine.hpp"
 
 #include <opencv2/core/utils/logger.hpp>
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <stdexcept>
@@ -120,6 +121,8 @@ PedestrianDetector::PedestrianDetector(const ProjConfig &cfg)
 
     printEngineFingerprint(es, net_);
 
+    outNames_ = net_.getUnconnectedOutLayersNames();
+
     // Classic
     if (es.effective == DnnEngine::Classic) {
         // 设置推理后端
@@ -130,75 +133,136 @@ PedestrianDetector::PedestrianDetector(const ProjConfig &cfg)
 }
 
 // 预处理
-cv::Mat PedestrianDetector::preprocess(const cv::Mat &image, LetterBoxInfo &lb_info) const {
+cv::Mat PedestrianDetector::preprocess(const cv::Mat &image, LetterBoxInfo &lb_info) {
     if (image.empty()) {
-        throw std::invalid_argument("输入图像不可为空！！！");
+        throw std::invalid_argument("The input image can't be empty!");
     }
 
-    // 放缩预处理
-    float scale_w = static_cast<float>(cfg_.input_width) / image.cols;
-    float scale_h = static_cast<float>(cfg_.input_height) / image.rows;
-    lb_info.scale = std::min(scale_h, scale_w);
-    int new_w = static_cast<int>(std::round(image.cols * lb_info.scale));
-    int new_h = static_cast<int>(std::round(image.rows * lb_info.scale));
-    new_w = std::max(new_w, 1);
-    new_h = std::max(new_h, 1);
-    lb_info.pad_w = (cfg_.input_width - new_w) / 2;
-    lb_info.pad_h = (cfg_.input_height - new_h) / 2;
+    if (image.channels() != 3) {
+        throw std::invalid_argument("PREPROCESS requires 3-channel input.");
+    }
+
+    if(!lb_cached_|| image.size() != lb_source_size_) {
+        // 放缩预处理
+        float scale_w = static_cast<float>(cfg_.input_width) / image.cols;
+        float scale_h = static_cast<float>(cfg_.input_height) / image.rows;
+        lb_info_.scale = std::min(scale_h, scale_w);
+        int new_w = static_cast<int>(std::round(image.cols * lb_info_.scale));
+        int new_h = static_cast<int>(std::round(image.rows * lb_info_.scale));
+        new_w = std::max(new_w, 1);
+        new_h = std::max(new_h, 1);
+        lb_info_.pad_w = (cfg_.input_width - new_w) / 2;
+        lb_info_.pad_h = (cfg_.input_height - new_h) / 2;
+
+        lb_resized_size_ = cv::Size(new_w, new_h);
+        lb_source_size_ = image.size();
+        lb_cached_ = true;
+
+        // 填充
+        letterbox_img_.create(cfg_.input_height, cfg_.input_width, CV_8UC3);
+        letterbox_img_.setTo(cv::Scalar(114, 114, 114));
+    }
 
     // 放缩
-    cv::Mat resized;
-    cv::resize(image, resized, cv::Size(new_w, new_h));
+    cv::resize(image, resized_, lb_resized_size_);
 
-    // 填充
-    cv::Mat letterbox_img(cfg_.input_height, cfg_.input_width, CV_8UC3, cv::Scalar(114, 114, 114));
-    cv::Mat roi = letterbox_img(cv::Rect(lb_info.pad_w, lb_info.pad_h, new_w, new_h));
-    resized.copyTo(roi);
-    return letterbox_img;
+    cv::Mat roi = letterbox_img_(cv::Rect(lb_info_.pad_w, lb_info_.pad_h, lb_resized_size_.width, lb_resized_size_.height));
+    resized_.copyTo(roi);
+
+    lb_info = lb_info_;
+
+    return letterbox_img_;
 }
 
 // 后处理
 std::vector<Detection> PedestrianDetector::postprocess(const cv::Mat &output, const LetterBoxInfo &lb_info,
                                                        const cv::Size &original_size) const {
-    // 转置
-    cv::Mat output_transposed;
-    constexpr int kYoloV8OutputDim = 84;
-    cv::transpose(output.reshape(1, kYoloV8OutputDim), output_transposed);
+    if (output.empty()) {
+        throw InferenceError("DNN output is empty");
+    }
+    if (output.dims != 3 || output.size[0] != 1) {
+        throw InferenceError("Expected YOLOv8 output [1, 4+num_classes, num_candidates], got dims="
+                             + std::to_string(output.dims));
+    }
+    if (output.type() != CV_32FC1) {
+        throw InferenceError("Expected CV_32FC1 output, got type="
+                             + std::to_string(output.type()));
+    }
+    if (!output.isContinuous()) {
+        throw InferenceError("DNN output must be continuous");
+    }
+    if (output.size[1] < 5) {
+        throw InferenceError("YOLOv8 output must have at least 5 channels, got "
+                             + std::to_string(output.size[1]));
+    }
+    if (output.size[2] <= 0) {
+        throw InferenceError("YOLOv8 output must have at least one candidate, got "
+                             + std::to_string(output.size[2]));
+    }
 
-    const float *data = reinterpret_cast<float *>(output_transposed.data);
-    const int num_candidates = output_transposed.rows;
-    const int num_classes = output_transposed.cols - 4;
+    const int kOutDim = output.size[1];
+    const int kNumAnchors = output.size[2];
+    const int num_classes = kOutDim - 4;
+    if (cfg_.person_class_id < 0 || cfg_.person_class_id >= num_classes) {
+        throw InferenceError("person_class_id=" + std::to_string(cfg_.person_class_id)
+                             + " out of range [0, " + std::to_string(num_classes - 1) + "]");
+    }
+    const int person_row = 4 + cfg_.person_class_id;
+
+    const float *data = output.ptr<float>(0);
 
     // 计算框的位置、类型、置信度
     std::vector<cv::Rect> boxes;
     std::vector<float> confidences;
-    for (int i = 0; i < num_candidates; ++i) {
-        cv::Mat scores(1, num_classes, CV_32FC1, const_cast<float *>(data + i * output_transposed.cols + 4));
-        cv::Point class_id;
-        double max_score = 0.0;
-        cv::minMaxLoc(scores, nullptr, &max_score, nullptr, &class_id);
-        if (max_score < cfg_.conf_threshold || class_id.x != cfg_.person_class_id) {
+    boxes.reserve(64);
+    confidences.reserve(64);
+    for (int i = 0; i < kNumAnchors; ++i) {
+        const float person_score = data[person_row * kNumAnchors + i];
+        if (person_score < cfg_.conf_threshold) {
             continue;
         }
-        float cx = *(data + (i * output_transposed.cols + 0));
-        float cy = *(data + (i * output_transposed.cols + 1));
-        float w = *(data + (i * output_transposed.cols + 2));
-        float h = *(data + (i * output_transposed.cols + 3));
+        bool is_person_max = true;
+        for (int c = 0; c < num_classes; ++c) {
+            if (c == cfg_.person_class_id) {
+                continue;
+            }
+            const float s = data[(4 + c) * kNumAnchors + i];
+            if (s > person_score || (s == person_score && c < cfg_.person_class_id)) {
+                is_person_max = false;
+                break;
+            }
+        }
+        if (!is_person_max) {
+            continue;
+        }
+        const float cx = data[0 * kNumAnchors + i];
+        const float cy = data[1 * kNumAnchors + i];
+        const float w  = data[2 * kNumAnchors + i];
+        const float h  = data[3 * kNumAnchors + i];
 
         // 等比例还原检测框
-        float orig_cx = (cx - lb_info.pad_w) / lb_info.scale;
-        float orig_cy = (cy - lb_info.pad_h) / lb_info.scale;
-        float orig_w = w / lb_info.scale;
-        float orig_h = h / lb_info.scale;
-        int left = std::max(0, static_cast<int>(orig_cx - orig_w / 2.0f));
-        int top = std::max(0, static_cast<int>(orig_cy - orig_h / 2.0f));
-        int right = std::min(original_size.width, static_cast<int>(orig_cx + orig_w / 2.0f));
-        int bottom = std::min(original_size.height, static_cast<int>(orig_cy + orig_h / 2.0f));
+        const float orig_cx = (cx - lb_info.pad_w) / lb_info.scale;
+        const float orig_cy = (cy - lb_info.pad_h) / lb_info.scale;
+        const float orig_w  = w / lb_info.scale;
+        const float orig_h  = h / lb_info.scale;
+        const int left   = std::max(0, static_cast<int>(orig_cx - orig_w / 2.0f));
+        const int top    = std::max(0, static_cast<int>(orig_cy - orig_h / 2.0f));
+        const int right  = std::min(original_size.width,  static_cast<int>(orig_cx + orig_w / 2.0f));
+        const int bottom = std::min(original_size.height, static_cast<int>(orig_cy + orig_h / 2.0f));
+
+        if (right <= left || bottom <= top) {
+            continue;
+        }
+
         boxes.emplace_back(cv::Rect(left, top, right - left, bottom - top));
-        confidences.emplace_back(static_cast<float>(max_score));
+        confidences.emplace_back(person_score);
     }
 
     std::vector<Detection> detections;
+    if (boxes.empty()) {
+        return detections;
+    }
+
     // NMS 去重
     std::vector<int> nms_indices;
     cv::dnn::NMSBoxes(boxes, confidences, cfg_.conf_threshold, cfg_.iou_threshold, nms_indices);
@@ -215,8 +279,6 @@ std::vector<Detection> PedestrianDetector::postprocess(const cv::Mat &output, co
 // 接口
 std::vector<Detection> PedestrianDetector::detect(const cv::Mat &image) {
     LetterBoxInfo lb_info;
-    cv::Mat blob;
-    cv::Mat output;
     std::vector<Detection> result;
 
     {
@@ -227,7 +289,7 @@ std::vector<Detection> PedestrianDetector::detect(const cv::Mat &image) {
         // net_
         cv::dnn::blobFromImage(
             input_blob,
-            blob,
+            blob_,
             1.0 / 255,
             cv::Size(),
             cv::Scalar(0, 0, 0),
@@ -239,14 +301,14 @@ std::vector<Detection> PedestrianDetector::detect(const cv::Mat &image) {
     {
         STAGE_TIME_TRACKER_SCOPE("Reason");
         // 前向推理
-        net_.setInput(blob);
-        output = net_.forward();
+        net_.setInput(blob_);
+        net_.forward(outs_, outNames_);
     }
 
     {
         STAGE_TIME_TRACKER_SCOPE("Postprocess");
         // 后处理
-        result = postprocess(output, lb_info, image.size());
+        result = postprocess(outs_[0], lb_info, image.size());
         return result;
     }
 }
