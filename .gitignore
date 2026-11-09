@@ -46,6 +46,14 @@ logs/
 *.tmp
 *.bak
 
+# 运行产物（只匹配仓库根目录；tests/golden/ 与 assets/ 下的文件要提交）
+/*.csv
+/*.png
+/*.jpg
+/*.jpeg
+/*.mp4
+/*.avi
+
 # 敏感信息
 .env
 *.env
