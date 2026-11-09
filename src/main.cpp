@@ -4,6 +4,7 @@
 #include "FrameReaderFactory.hpp"
 #include "StageTimeTracker.hpp"
 #include "DnnEngine.hpp"
+#include "CountingAllocator.hpp"
 
 #include <iostream>
 #include <cstdio>
@@ -23,6 +24,7 @@ constexpr double kMaxDisplayWidth = 1280.0;
 struct CLIOptions{
     std::string dump_csv_path;  // 导出 CSV 的路径
     bool no_show = false;       // 无头模式
+    bool alloc_stats = false;   // 分配计数
 };
 
 enum class ParseResult {
@@ -31,22 +33,27 @@ enum class ParseResult {
     Failure,
 };
 
-// 命令行用法展示
+CountingAllocator& getCountingAllocator() {
+    static CountingAllocator inst(cv::Mat::getDefaultAllocator());
+    return inst;
+}
+
 void printUsage(std::ostream& out, char* program) {
     out << "Usage: " << program << " [Options] <Model Path> <Source Path>\n"
         << "\n"
         << "Options:\n"
-        << "  -h, --help              display this help and exit\n"
-        << "  -v, --version           output version information and exit\n"
-        << "  --no-show               do not open a display window\n"
-        << "  --dump <CSV Path>       write per-frame detections to CSV\n"
-        << "  --engine <EngineType>   DNN Engine: auto, new, classic, ort (default: auto)\n"
+        << "  -h, --help                display this help and exit\n"
+        << "  -v, --version             output version information and exit\n"
+        << "  --no-show                 do not open a display window\n"
+        << "  --dump <CSV Path>         write per-frame detections to CSV\n"
+        << "  --engine <EngineType>     DNN Engine: auto, new, classic, ort (default: auto)\n"
+        << "  --stats                   report cv::Mat allocations in detect(); first frame vs steady\n"
         << "\n"
         << "Note: OPENCV_FORCE_DNN_ENGINE env var overrides --engine if set.\n";
 }
 
 // 解析命令行
-ParseResult parseArgs(int argc, char** argv, CLIOptions& po, ProjConfig& cfg) {
+ParseResult parseArgs(int argc, char** argv, CLIOptions& clio, ProjConfig& cfg) {
     std::vector<std::string> Position;
     for(int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
@@ -62,14 +69,14 @@ ParseResult parseArgs(int argc, char** argv, CLIOptions& po, ProjConfig& cfg) {
         }
         // --no-show, --dump, --engine
         if (arg == "--no-show") {
-            po.no_show = true;
+            clio.no_show = true;
         } else if (arg == "--dump") {
             if (i + 1 >= argc) {
                 std::cerr << argv[0] << ": option '--dump' requires an argument\n";
                 std::cerr << "Try '" << argv[0] << " -h / --help' for more information.\n";
                 return ParseResult::Failure;
             }
-            po.dump_csv_path = argv[++i];
+            clio.dump_csv_path = argv[++i];
         } else if (arg == "--engine") {
             if (i + 1 >= argc) {
                 std::cerr << argv[0] << ": option '--engine' requires an argument\n";
@@ -81,6 +88,8 @@ ParseResult parseArgs(int argc, char** argv, CLIOptions& po, ProjConfig& cfg) {
                 std::cerr << "Try '" << argv[0] << " -h / --help' for more information.\n";
                 return ParseResult::Failure;
             }
+        } else if(arg == "--stats") {
+            clio.alloc_stats = true;
         } else if (!arg.empty() && arg.front() == '-') {
             std::cerr << "Error: unknown option " << arg << '\n';
             std::cerr << "Try '" << argv[0] << " -h / --help' for more information.\n";
@@ -186,7 +195,7 @@ void printFrameReport(int id) {
     StageTimeTracker::getInstance().printReport();
 }
 
-int run(const ProjConfig& cfg, const CLIOptions& o) {
+int run(const ProjConfig& cfg, const CLIOptions& clio) {
     const SourceType type = detectSourceType(cfg.source_path);
     if (type == SourceType::Unknown) {
         std::cerr << "无法识别的源类型: " << cfg.source_path << "\n";
@@ -212,10 +221,24 @@ int run(const ProjConfig& cfg, const CLIOptions& o) {
         fr->release();
         return -1;
     }
-    CSVSnapshot cs(o.dump_csv_path);
+    CSVSnapshot cs(clio.dump_csv_path);
     cv::Mat frame;
     const int delay = (type == SourceType::Image) ? 0 : 1;
     int id = 0;
+
+    // install 
+    if(clio.alloc_stats) {
+        cv::Mat::setDefaultAllocator(&getCountingAllocator());
+    }
+    CountingAllocator* ca = nullptr;
+    if(clio.alloc_stats) {
+        ca = &getCountingAllocator();
+    }
+
+    std::size_t first_bytes = 0, first_calls = 0;
+    std::size_t steady_bytes = 0, steady_calls = 0;
+    std::size_t steady_frames = 0;
+
     while (true) {
         {
             STAGE_TIME_TRACKER_SCOPE("EndToEnd");
@@ -229,15 +252,37 @@ int run(const ProjConfig& cfg, const CLIOptions& o) {
             }
 
             std::vector<Detection> d;
+
+            if(ca != nullptr) {
+                ca->reset();
+            }
+
             {
                 STAGE_TIME_TRACKER_SCOPE("InferChain");
                 d = pd->detect(frame);
             }
 
+            if(ca != nullptr) {
+                std::size_t c = ca->calls();
+                std::size_t b = ca->bytes();
+                if(id == 0) {
+                    first_bytes = b; 
+                    first_calls = c;
+                    ca->dumpHist("first frame");
+                } else {
+                    if(id == 1) {
+                        ca->dumpHist("steady frame 2");
+                    }
+                    steady_bytes += b; 
+                    steady_calls += c; 
+                    ++steady_frames;
+                }
+            }
+
             cs.writeCSV(d, id);
 
             int key = -1;
-            if(!o.no_show) {
+            if(!clio.no_show) {
                 drawDetections(frame, d);
                 {
                     STAGE_TIME_TRACKER_SCOPE("DisplayNWait");
@@ -255,6 +300,16 @@ int run(const ProjConfig& cfg, const CLIOptions& o) {
         ++id;
     }
     fr->release();
+    if(ca != nullptr) {
+        std::printf("[Alloc] cv::Mat allocations in detect()\n");
+        std::printf("  first frame : %zu B, %zu call(s)\n", first_bytes, first_calls);
+        if(steady_frames > 0) {
+            std::printf("  steady state: %.2f MiB/frame, %.2f call(s)/frame over %zu frame(s)\n",
+                        steady_bytes / (1024.0 * 1024.0) / steady_frames,
+                        double(steady_calls) / steady_frames,
+                        steady_frames);
+        }
+    }
     cv::destroyAllWindows();
     return 0;
 }
@@ -263,9 +318,9 @@ int run(const ProjConfig& cfg, const CLIOptions& o) {
 
 
 int main(int argc, char **argv) {
-    CLIOptions o;
+    CLIOptions clio;
     ProjConfig cfg;
-    switch(parseArgs(argc, argv, o, cfg)) {
+    switch(parseArgs(argc, argv, clio, cfg)) {
         case ParseResult::Success:
             return 0;
         case ParseResult::Failure:
@@ -273,5 +328,5 @@ int main(int argc, char **argv) {
         case ParseResult::Continue:
             break;
     }
-    return run(cfg, o);
+    return run(cfg, clio);
 }
