@@ -46,7 +46,7 @@ cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release \
 产物：
 
 - `build-release/pedestrian_detection_system` —— 主程序
-- `build-release/smoke_dnn` —— DNN 冒烟测试（CI 调用）
+- `build-release/smoke_dnn` —— DNN 冒烟测试
 
 ## 运行
 
@@ -103,10 +103,9 @@ cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release \
 PedestrianDetectionSystem/
 ├── CMakeLists.txt
 ├── README.md
-├── CHANGELOG.md
-├── cliff.toml
 ├── LICENSE
 ├── include/
+│   ├── CountingAllocator.hpp
 │   ├── DnnEngine.hpp
 │   ├── ProjConfig.hpp
 │   ├── PedestrianDetector.hpp
@@ -118,6 +117,7 @@ PedestrianDetectionSystem/
 ├── src/
 │   ├── main.cpp
 │   ├── PedestrianDetector.cpp
+│   ├── CountingAllocator.cpp
 │   ├── StageTimeTracker.cpp
 │   ├── ImageFrameReader.cpp
 │   ├── VideoFrameReader.cpp
@@ -131,11 +131,12 @@ PedestrianDetectionSystem/
 │   └── OutputExample.png
 ├── docs/
 │   └── engine.md
+├── tests/
+│   └── golden/VideoSample_auto.csv
 ├── scripts/
 │   ├── export_onnx.py
 │   ├── smoke_dnn.cpp
 │   └── benchmark_engines.py
-└── .github/workflows/ci.yml
 ```
 
 ## 限制
@@ -164,5 +165,3 @@ venv/bin/python scripts/export_onnx.py
 [AGPL-3.0](LICENSE)
 
 模型来自 [Ultralytics YOLOv8](https://github.com/ultralytics/ultralytics)（AGPL-3.0），推理基于 OpenCV DNN。
-
-变更记录见 [CHANGELOG.md](CHANGELOG.md)。
