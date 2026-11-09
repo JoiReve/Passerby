@@ -2,6 +2,8 @@
 
 基于 YOLOv8n (ONNX) + OpenCV DNN 的 C++ 行人检测系统，支持图片 / 视频输入、无头运行、逐帧 CSV 落盘和分阶段耗时统计。LetterBox、YOLOv8 输出解码、NMS 后处理全部手写，不依赖 `cv::dnn::DetectionModel`。
 
+# 运行示例效果
+
 ![检测效果](assets/OutputExample.png)
 
 ## 功能
@@ -72,6 +74,7 @@ cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release \
 | `-v` / `--version` | 显示版本号后退出 |
 | `--no-show` | 不创建窗口，跳过绘制与 `imshow` |
 | `--dump <CSV>` | 逐帧检测结果写入 CSV |
+| `--stats` | 统计并打印 `detect()` 链路中的 `cv::Mat` 分配 |
 | `--engine <auto / new / classic / ort>` | 选择 DNN engine，默认 `auto`；`OPENCV_FORCE_DNN_ENGINE` 优先；`ort` 在当前构建会回退 AUTO |
 
 按键：`ESC` / `q` / `Q` 退出。
