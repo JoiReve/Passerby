@@ -1,5 +1,6 @@
 // VideoFrameReader.cpp
 #include "VideoFrameReader.hpp"
+
 #include <iostream>
 
 VideoFrameReader::VideoFrameReader(const ProjConfig &cfg)

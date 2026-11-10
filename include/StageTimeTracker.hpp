@@ -1,16 +1,14 @@
 // StageTimeTracker.hpp
-#ifndef STAGE_TIME_TRACKER_HPP
-#define STAGE_TIME_TRACKER_HPP
+#pragma once
 
 #include <map>
-#include <string>
 #include <mutex>
 #include <string>
 #include <chrono>
 #include <vector>
 #include <utility>
 
-// StageTimeTracke Class
+// StageTimeTracker Class
 class StageTimeTracker{
 private:
     StageTimeTracker() = default;
@@ -55,5 +53,3 @@ public:
 #define STAGE_TIME_TRACKER_CONCAT_INNER(a, b) a##b
 #define STAGE_TIME_TRACKER_CONCAT(a, b) STAGE_TIME_TRACKER_CONCAT_INNER(a, b)
 #define STAGE_TIME_TRACKER_SCOPE(name) ScopedTimer STAGE_TIME_TRACKER_CONCAT(_timer_, __LINE__)(name)
-
-#endif // STAGE_TIME_TRACKER_HPP

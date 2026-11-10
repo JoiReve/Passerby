@@ -1,8 +1,11 @@
 // FrameReaderFactory.hpp
-#ifndef FRAME_READER_FACTORY_HPP
-#define FRAME_READER_FACTORY_HPP
+#pragma once
 
 #include "FrameReader.hpp"
+#include "ProjConfig.hpp"
+
+#include <memory>
+#include <string>
 
 enum class SourceType {
     Image,
@@ -13,5 +16,3 @@ enum class SourceType {
 SourceType detectSourceType(const std::string &path);
 
 std::unique_ptr<FrameReader> createFrameReader(const ProjConfig &cfg);
-
-#endif // FRAME_READER_FACTORY_HPP

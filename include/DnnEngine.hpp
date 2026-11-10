@@ -1,6 +1,5 @@
 // DnnEngine.hpp
-#ifndef DNN_ENGINE_HPP
-#define DNN_ENGINE_HPP
+#pragma once
 
 #include <string>
 
@@ -47,5 +46,3 @@ inline bool fromStr(const std::string& s, DnnEngine& e) {
     }
     return false;
 }
-
-#endif // DNN_ENGINE_HPP

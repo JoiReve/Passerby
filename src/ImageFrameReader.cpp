@@ -1,5 +1,7 @@
 // ImageFrameReader.cpp
 #include "ImageFrameReader.hpp"
+
+#include <opencv2/imgcodecs.hpp>
 #include <iostream>
 
 ImageFrameReader::ImageFrameReader(const ProjConfig &cfg)

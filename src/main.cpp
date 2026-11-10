@@ -6,8 +6,12 @@
 #include "DnnEngine.hpp"
 #include "CountingAllocator.hpp"
 
+#include <opencv2/highgui.hpp>
+#include <opencv2/imgproc.hpp>
+
 #include <iostream>
 #include <cstdio>
+#include <cmath>
 #include <fstream>
 #include <iomanip>
 

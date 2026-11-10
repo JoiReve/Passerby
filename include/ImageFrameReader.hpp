@@ -1,8 +1,9 @@
 // ImageFrameReader.hpp
-#ifndef IMAGE_FRAME_READER_HPP
-#define IMAGE_FRAME_READER_HPP
+#pragma once
 
 #include "FrameReader.hpp"
+#include "ProjConfig.hpp"
+
 #include <string>
 
 class ImageFrameReader final : public FrameReader {
@@ -24,5 +25,3 @@ public:
 
     bool isOpened() const override;
 };
-
-#endif // IMAGE_FRAME_READER_HPP

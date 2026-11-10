@@ -1,12 +1,10 @@
 // CountingAllocator.hpp
-#ifndef COUNTING_ALLOCATOR_HPP
-#define COUNTING_ALLOCATOR_HPP
+#pragma once
 
 #include <opencv2/core.hpp>
 #include <atomic>
 #include <cstddef>
 #include <cassert>
-#include <cstdio>
 #include <map>
 #include <mutex>
 #include <vector>
@@ -67,5 +65,3 @@ public:
 
     void dumpHist(const char* tag) const;
 };
-
-#endif // COUNTING_ALLOCATOR_HPP

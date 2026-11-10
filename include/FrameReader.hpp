@@ -1,9 +1,7 @@
 // FrameReader.hpp
-#ifndef FRAME_READER_HPP
-#define FRAME_READER_HPP
+#pragma once
 
-#include <opencv2/opencv.hpp>
-#include "ProjConfig.hpp"
+#include <opencv2/core.hpp>
 
 class FrameReader {
 public:
@@ -17,5 +15,3 @@ public:
 
     virtual ~FrameReader() = default;
 };
-
-#endif //FRAME_READER_HPP

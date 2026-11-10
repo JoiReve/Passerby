@@ -4,7 +4,6 @@
 #include "VideoFrameReader.hpp"
 
 #include <string>
-#include <cctype>
 #include <memory>
 #include <stdexcept>
 

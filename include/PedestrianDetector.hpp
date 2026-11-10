@@ -1,13 +1,14 @@
 // PedestrianDetector.hpp
-#ifndef PEDESTRIAN_DETECTOR_HPP
-#define PEDESTRIAN_DETECTOR_HPP
+#pragma once
 
-#include <opencv2/opencv.hpp>
+#include "ProjConfig.hpp"
+
+#include <opencv2/core.hpp>
 #include <opencv2/dnn.hpp>
 #include <string>
 #include <vector>
 #include <stdexcept>
-#include "ProjConfig.hpp"
+
 
 // 推理链路中的“不可恢复”错误：输出形状/类型不符合预期、类别越界等。
 class InferenceError : public std::runtime_error {
@@ -65,5 +66,3 @@ private:
     std::vector<Detection> postprocess(const cv::Mat &output, const LetterBoxInfo &lb_info,
                                        const cv::Size &original_size) const;
 };
-
-#endif // PEDESTRIAN_DETECTOR_HPP

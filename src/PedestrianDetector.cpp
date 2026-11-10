@@ -4,6 +4,7 @@
 #include "DnnEngine.hpp"
 
 #include <opencv2/core/utils/logger.hpp>
+#include <opencv2/imgproc.hpp>
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -93,6 +94,13 @@ void printEngineFingerprint(const EngineSelection& es, const cv::dnn::Net& net) 
       const char* build = "Debug";
   #endif
 
+    /**打印引擎指纹
+     * requested        命令行请求的引擎
+     * evn              环境变量 OPECV_FORCE_DNN_ENGINE 的值
+     * effective        程序认为最终使用的引擎
+     * layers           网络层数，可以用来区分引擎（classic 181，new / auto 164）
+     * ort / cuda       当前构建是否带有这些能力
+     */
     std::cout << "[Engine]\n"
           << "  OpenCV    = " << cv::getVersionString() << '\n'
           << "  build     = " << build << '\n'

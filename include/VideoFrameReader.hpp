@@ -1,8 +1,10 @@
 // VideoFrameReader.hpp
-#ifndef VIDEO_FRAME_READER_HPP
-#define VIDEO_FRAME_READER_HPP
+#pragma once
 
 #include "FrameReader.hpp"
+#include "ProjConfig.hpp"
+
+#include <opencv2/videoio.hpp>
 #include <string>
 
 class VideoFrameReader : public FrameReader {
@@ -24,5 +26,3 @@ public:
 
     bool isOpened() const override;
 };
-
-#endif // VIDEO_FRAME_READER_HPP

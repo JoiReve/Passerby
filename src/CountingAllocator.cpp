@@ -1,6 +1,8 @@
 // CountingAllocator.cpp
 #include "CountingAllocator.hpp"
 
+#include <cstdio>
+
 cv::UMatData* CountingAllocator::allocate(int dims, const int* sizes, int type,
                                void* data, size_t* step,
                                cv::AccessFlag flags, cv::UMatUsageFlags usageFlags) const {

@@ -1,7 +1,6 @@
-// Projconfig.hpp
+// ProjConfig.hpp
 // 配置部分
-#ifndef PROJ_CONFIG_HPP
-#define PROJ_CONFIG_HPP
+#pragma once
 
 #include "DnnEngine.hpp"
 
@@ -26,5 +25,3 @@ struct ProjConfig {
     // DNN 引擎选择
     DnnEngine dnn_engine = DnnEngine::Auto;
 };
-
-#endif // PROJ_CONFIG_HPP
