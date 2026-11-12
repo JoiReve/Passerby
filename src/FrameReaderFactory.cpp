@@ -52,10 +52,10 @@ SourceType detectSourceType(const std::string &path) {
     return SourceType::Unknown;
 }
 
-
 std::unique_ptr<FrameReader> createFrameReader(const ProjConfig &cfg) {
     switch (detectSourceType(cfg.source_path)) {
         case SourceType::Image:
+            // 等价于 std::unique_ptr<ImageFrameReader>(new ImageFrameReader(cfg))
             return std::make_unique<ImageFrameReader>(cfg);
         case SourceType::Video:
             return std::make_unique<VideoFrameReader>(cfg);

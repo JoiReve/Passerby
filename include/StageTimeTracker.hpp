@@ -1,23 +1,26 @@
 // StageTimeTracker.hpp
 #pragma once
 
-#include <map>
+#include <unordered_map>
 #include <mutex>
 #include <string>
 #include <chrono>
 #include <vector>
 #include <utility>
 
-// StageTimeTracker Class
+struct Statistics {
+    double total_ms = 0.0;
+    std::size_t cnt = 0;
+};
+
+// StageTimeTracker Class ———— 收集 ScopedTimer 上报的耗时，最后汇总打印成报告
 class StageTimeTracker{
 private:
     StageTimeTracker() = default;
 
-    std::vector< std::pair<std::string, double> > stats_;   // 累计时间
+    std::unordered_map<std::string, Statistics> stats_;
 
-    std::map<std::string, double> cnts_;    // 累计次数
-
-    std::mutex mutex_;                      // 互斥锁
+    std::mutex mutex_; // 互斥锁
 
 public:
     static StageTimeTracker& getInstance();
@@ -27,7 +30,7 @@ public:
     void printReport();
 };
 
-// ScopedTimer Class
+// ScopedTimer Class ———— 自动计时
 class ScopedTimer {
 private:
     std::string name_;

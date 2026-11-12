@@ -15,4 +15,5 @@ enum class SourceType {
 
 SourceType detectSourceType(const std::string &path);
 
+// 用基类指针，运行时多态
 std::unique_ptr<FrameReader> createFrameReader(const ProjConfig &cfg);
