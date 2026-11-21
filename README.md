@@ -23,7 +23,8 @@
 |---|---|
 | 系统 | Ubuntu（验证环境 26.04.1 LTS） |
 | C++ | C++17 |
-| CMake | ≥ 3.10（验证环境 4.4.4） |
+| CMake | ≥ 3.25（presets 需要；验证环境 4.4.4） |
+| 构建工具 | Ninja |
 | OpenCV | 5.0.0（需含 `dnn` / `highgui` / `imgcodecs` / `videoio`） |
 | 编译器 | g++ 15.2.0 |
 
@@ -31,22 +32,35 @@
 
 ## 构建
 
+构建配置由 `CMakePresets.json` 管理，产物分别落在 `build/debug` 与 `build/release`，两者可以并存。
+
 ```bash
-cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release
-cmake --build build-release -j
+# Release（性能数据必须用它）
+cmake --workflow --preset release
+
+# Debug
+cmake --workflow --preset debug
 ```
 
-若 CMake 找不到自编译的 OpenCV 5：
+`--workflow` 等价于依次执行 configure + build；也可以分两步：
 
 ```bash
-cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release \
-  -DOpenCV_DIR=/usr/local/lib/cmake/opencv5
+cmake --preset release
+cmake --build --preset release -j
+```
+
+若 CMake 找不到自编译的 OpenCV 5，在配置时覆盖缓存变量：
+
+```bash
+cmake --preset release -DOpenCV_DIR=/usr/local/lib/cmake/opencv5
 ```
 
 产物：
 
-- `build-release/passerby` —— 主程序
-- `build-release/smoke_dnn` —— DNN 冒烟测试
+- `build/release/passerby` —— 主程序
+- `build/release/smoke_dnn` —— DNN 冒烟测试
+
+`CMakeLists.txt` 在未指定构建类型时默认 `Release`，但性能对比仍应显式使用 `release` preset。
 
 ## 运行
 
@@ -54,17 +68,17 @@ cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release \
 
 ```bash
 # 图片
-./build-release/passerby models/yolov8n.onnx 图片路径
+./build/release/passerby models/yolov8n.onnx 图片路径
 
 # 视频
-./build-release/passerby models/yolov8n.onnx 视频路径
+./build/release/passerby models/yolov8n.onnx 视频路径
 
 # 无头运行 + CSV
-./build-release/passerby models/yolov8n.onnx 视频路径 \
+./build/release/passerby models/yolov8n.onnx 视频路径 \
   --no-show --dump result.csv
 
 # 显式选择推理引擎
-./build-release/passerby models/yolov8n.onnx 视频路径 \
+./build/release/passerby models/yolov8n.onnx 视频路径 \
   --engine classic
 ```
 
@@ -102,6 +116,7 @@ cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release \
 ```text
 Passerby/
 ├── CMakeLists.txt
+├── CMakePresets.json
 ├── README.md
 ├── LICENSE
 ├── include/

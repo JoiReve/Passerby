@@ -3,6 +3,13 @@ project(Passerby VERSION 0.2.4 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 
+# 未显式指定构建类型时默认 Release，避免无意间产出无优化构建
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+    set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS
+            Debug Release RelWithDebInfo MinSizeRel)
+endif()
+
 # 只支持 OpenCV 5.x
 find_package(OpenCV 5 REQUIRED)
 

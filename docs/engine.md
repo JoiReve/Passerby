@@ -27,7 +27,7 @@
 命令：
 
 ```bash
-OPENCV_LOG_LEVEL=WARNING ./build-release/passerby \
+OPENCV_LOG_LEVEL=WARNING ./build/release/passerby \
   --no-show --engine <classic|new|auto|ort> \
   --dump /tmp/engine.csv \
   ./models/yolov8n.onnx assets/VideoSample.mp4

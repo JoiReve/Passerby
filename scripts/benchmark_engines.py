@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-BIN = ROOT / "build-release" / "passerby"
+BIN = ROOT / "build" / "release" / "passerby"
 MODEL = ROOT / "models" / "yolov8n.onnx"
 VIDEO = ROOT / "assets" / "VideoSample.mp4"
 
@@ -51,11 +51,14 @@ def p95(values):
 
 
 def main():
+    if not BIN.exists():
+        raise SystemExit(f"{BIN} not found; run: cmake --workflow --preset release")
+
     env = os.environ.copy()
     env.pop("OPENCV_FORCE_DNN_ENGINE", None)  # 避免环境变量覆盖 --engine
     env["OPENCV_LOG_LEVEL"] = "WARNING"
 
-    tmp = pathlib.Path(tempfile.mkdtemp(prefix="pds-bench-"))
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix="passerby-bench-"))
     result = {}
 
     for run in range(RUNS):
