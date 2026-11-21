@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-BIN = ROOT / "build-release" / "pedestrian_detection_system"
+BIN = ROOT / "build-release" / "passerby"
 MODEL = ROOT / "models" / "yolov8n.onnx"
 VIDEO = ROOT / "assets" / "VideoSample.mp4"
 

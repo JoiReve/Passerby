@@ -25,6 +25,9 @@ constexpr auto kWindowName = "Pedestrian Detector";
 
 constexpr double kMaxDisplayWidth = 1280.0;
 
+// 运行期错误统一的退出码。0 = 成功，1 = 参数错误，4 = 推理/运行期错误。
+constexpr int kExitRuntimeError = 4;
+
 struct CLIOptions{
     std::string dump_csv_path;  // 导出 CSV 的路径
     bool no_show = false;       // 无头模式
@@ -68,7 +71,7 @@ ParseResult parseArgs(int argc, char** argv, CLIOptions& clio, ProjConfig& cfg) 
         }
         // -v, --version
         if (arg == "-v" || arg == "--version") {
-            std::cout << "PedestrianDetectionSystem " << PROJECT_VERSION << "\n";
+            std::cout << "Passerby " << PROJECT_VERSION << "\n";
             return ParseResult::Success;
         }
         // --no-show, --dump, --engine
@@ -230,6 +233,14 @@ int run(const ProjConfig& cfg, const CLIOptions& clio) {
     const int delay = (type == SourceType::Image) ? 0 : 1;
     int id = 0;
 
+    // 帧级错误处理：打印帧号、释放资源、返回非零退出码
+    auto fail = [&](const char* stage, const std::exception& e) -> int {
+        std::cerr << "第 " << (id + 1) << " 帧" << stage << ": " << e.what() << '\n';
+        fr->release();
+        cv::destroyAllWindows();
+        return kExitRuntimeError;
+    };
+
     // install 
     if(clio.alloc_stats) {
         cv::Mat::setDefaultAllocator(&getCountingAllocator());
@@ -263,7 +274,17 @@ int run(const ProjConfig& cfg, const CLIOptions& clio) {
 
             {
                 STAGE_TIME_TRACKER_SCOPE("InferChain");
-                d = pd->detect(frame);
+                try {
+                    d = pd->detect(frame);
+                } catch (const InferenceError &e) {
+                    return fail("推理失败", e);
+                } catch (const cv::Exception &e) {
+                    return fail("OpenCV 异常", e);
+                } catch (const std::invalid_argument &e) {
+                    return fail("输入无效", e);
+                } catch (const std::exception &e) {
+                    return fail("未预期异常", e);
+                }
             }
 
             if(ca != nullptr) {
@@ -332,5 +353,10 @@ int main(int argc, char **argv) {
         case ParseResult::Continue:
             break;
     }
-    return run(cfg, clio);
+    try {
+        return run(cfg, clio);
+    } catch (const std::exception &e) {
+        std::cerr << "fatal: " << e.what() << '\n';
+        return kExitRuntimeError;
+    }
 }

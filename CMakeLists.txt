@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.10)
-project(PedestrianDetectionSystem VERSION 0.2.4 LANGUAGES CXX)
+project(Passerby VERSION 0.2.4 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 
@@ -10,8 +10,8 @@ message(STATUS "OpenCV_VERSION: ${OpenCV_VERSION}")
 message(STATUS "OpenCV_DIR: ${OpenCV_DIR}")
 message(STATUS "OpenCV_INCLUDE_DIRS: ${OpenCV_INCLUDE_DIRS}")
 
-# 定义一个可执行目标，名字是 pedestrian_detection_system，由下列文件编译而成
-add_executable(pedestrian_detection_system
+# 定义一个可执行目标，名字是 passerby，由下列文件编译而成
+add_executable(passerby
         src/main.cpp
         src/PedestrianDetector.cpp
         src/ImageFrameReader.cpp
@@ -22,22 +22,22 @@ add_executable(pedestrian_detection_system
 )
 
 # 给指定 target 添加头文件搜索路径
-target_include_directories(pedestrian_detection_system PRIVATE
+target_include_directories(passerby PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/include
         ${OpenCV_INCLUDE_DIRS}
 )
 
 # 把库链接进可执行文件
-target_link_libraries(pedestrian_detection_system PRIVATE
+target_link_libraries(passerby PRIVATE
         ${OpenCV_LIBS}
 )
 
 # 兜底（仅在确认 OpenCV 未正确传递 FFmpeg 依赖时取消注释）：
 # 共享版 OpenCV 的 libopencv_videoio.so 已声明 FFmpeg 依赖，正常构建不需要；
 # 直接链接会降低可移植性，且系统缺少 FFmpeg 开发库时仍会失败。
-# target_link_libraries(pedestrian_detection_system PRIVATE ${OpenCV_LIBS} avcodec avformat avutil swscale)
+# target_link_libraries(passerby PRIVATE ${OpenCV_LIBS} avcodec avformat avutil swscale)
 
-target_compile_definitions(pedestrian_detection_system PRIVATE
+target_compile_definitions(passerby PRIVATE
         PROJECT_VERSION="${PROJECT_VERSION}"
 )
 

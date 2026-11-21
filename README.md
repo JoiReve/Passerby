@@ -1,4 +1,4 @@
-# PedestrianDetectionSystem
+# Passerby
 
 基于 YOLOv8n (ONNX) + OpenCV DNN 的 C++ 行人检测系统，支持图片 / 视频输入、无头运行、逐帧 CSV 落盘和分阶段耗时统计。LetterBox、YOLOv8 输出解码、NMS 后处理全部手写，不依赖 `cv::dnn::DetectionModel`。
 
@@ -45,7 +45,7 @@ cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release \
 
 产物：
 
-- `build-release/pedestrian_detection_system` —— 主程序
+- `build-release/passerby` —— 主程序
 - `build-release/smoke_dnn` —— DNN 冒烟测试
 
 ## 运行
@@ -54,17 +54,17 @@ cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release \
 
 ```bash
 # 图片
-./build-release/pedestrian_detection_system models/yolov8n.onnx 图片路径
+./build-release/passerby models/yolov8n.onnx 图片路径
 
 # 视频
-./build-release/pedestrian_detection_system models/yolov8n.onnx 视频路径
+./build-release/passerby models/yolov8n.onnx 视频路径
 
 # 无头运行 + CSV
-./build-release/pedestrian_detection_system models/yolov8n.onnx 视频路径 \
+./build-release/passerby models/yolov8n.onnx 视频路径 \
   --no-show --dump result.csv
 
 # 显式选择推理引擎
-./build-release/pedestrian_detection_system models/yolov8n.onnx 视频路径 \
+./build-release/passerby models/yolov8n.onnx 视频路径 \
   --engine classic
 ```
 
@@ -100,7 +100,7 @@ cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release \
 ## 代码结构
 
 ```text
-PedestrianDetectionSystem/
+Passerby/
 ├── CMakeLists.txt
 ├── README.md
 ├── LICENSE

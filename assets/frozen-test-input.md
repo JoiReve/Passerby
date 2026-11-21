@@ -18,7 +18,7 @@
 
 ```bash
 OPENCV_LOG_LEVEL=WARNING OPENCV_FORCE_DNN_ENGINE=3 \
-  ./build-release/pedestrian_detection_system \
+  ./build-release/passerby \
   --no-show --dump /tmp/auto.csv \
   ./models/yolov8n.onnx assets/VideoSample.mp4
 ```
