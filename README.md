@@ -1,6 +1,6 @@
 # Passerby
 
-基于 YOLOv8n (ONNX) + OpenCV DNN 的 C++ 行人检测系统，支持图片 / 视频输入、无头运行、逐帧 CSV 落盘和分阶段耗时统计。LetterBox、YOLOv8 输出解码、NMS 后处理全部手写，不依赖 `cv::dnn::DetectionModel`。
+C++ 推理管线，当前负载为 YOLOv8n (ONNX) 行人检测，使用 OpenCV DNN 引擎，支持图片 / 视频输入、无头运行、逐帧 CSV 落盘和分阶段耗时统计。LetterBox 的缩放/填充几何与 YOLOv8 输出解码手写；图像缩放、归一化、Blob 组装与 NMS 使用 OpenCV DNN，不依赖 `cv::dnn::DetectionModel`。
 
 # 运行示例效果
 
@@ -9,7 +9,7 @@
 ## 功能
 
 - **图片 / 视频统一输入**：`FrameReader` 抽象接口 + `FrameReaderFactory` 工厂按扩展名自动分派。
-- **手写推理流水线**：LetterBox 预处理 → `blobFromImage` → 前向推理 → 输出解码 → NMS → 绘制。
+- **手动编排推理链路**：LetterBox 预处理 → `blobFromImage` → 前向推理 → 输出解码 → NMS → 绘制。
 - **单类别检测**：只保留 COCO 的 `person` 类（`class_id = 0`）。
 - **DNN 引擎可选**：`--engine auto|new|classic|ort`；启动时打印 OpenCV 版本、请求 / 有效 engine、layers、ORT/CUDA 可用性。
 - **无头运行**：`--no-show` 不创建窗口，适用于服务器 / SSH。
@@ -22,7 +22,7 @@
 | 依赖 | 版本 |
 |---|---|
 | 系统 | Ubuntu（验证环境 26.04.1 LTS） |
-| C++ | C++17 |
+| C++ | C++20 |
 | CMake | ≥ 3.25（presets 需要；验证环境 4.4.4） |
 | 构建工具 | Ninja |
 | OpenCV | 5.0.0（需含 `dnn` / `highgui` / `imgcodecs` / `videoio`） |
