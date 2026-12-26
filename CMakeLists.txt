@@ -61,3 +61,13 @@ target_include_directories(smoke_dnn PRIVATE
 target_link_libraries(smoke_dnn PRIVATE
         ${OpenCV_LIBS}
 )
+
+# golden 回归校验：重跑冻结输入并与 tests/golden/VideoSample_auto.csv 比对 sha256
+include(CTest)
+if(BUILD_TESTING)
+    add_test(NAME golden_videosample
+            COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/scripts/check_golden.sh"
+                    $<TARGET_FILE:passerby>
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+    set_tests_properties(golden_videosample PROPERTIES TIMEOUT 180)
+endif()
