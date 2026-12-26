@@ -22,7 +22,7 @@ message(STATUS "OpenCV_INCLUDE_DIRS: ${OpenCV_INCLUDE_DIRS}")
 # 定义一个可执行目标，名字是 passerby，由下列文件编译而成
 add_executable(passerby
         src/main.cpp
-        src/PedestrianDetector.cpp
+        src/OpenCvDnnDetector.cpp
         src/ImageFrameReader.cpp
         src/VideoFrameReader.cpp
         src/FrameReaderFactory.cpp

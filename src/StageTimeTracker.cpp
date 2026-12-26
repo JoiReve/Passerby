@@ -2,6 +2,7 @@
 #include "StageTimeTracker.hpp"
 
 #include <cstdio>
+#include <vector>
 
 // StageTimeTracker Class
 // 单例模式（懒汉式）

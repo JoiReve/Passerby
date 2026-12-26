@@ -1,5 +1,5 @@
-// PedestrianDetector.cpp
-#include "PedestrianDetector.hpp"
+// OpenCvDnnDetector.cpp
+#include "OpenCvDnnDetector.hpp"
 #include "StageTimeTracker.hpp"
 #include "DnnEngine.hpp"
 
@@ -115,7 +115,7 @@ void printEngineFingerprint(const EngineSelection& es, const cv::dnn::Net& net) 
 
 } // namespace
 
-PedestrianDetector::PedestrianDetector(const ProjConfig &cfg)
+OpenCvDnnDetector::OpenCvDnnDetector(const ProjConfig &cfg)
     : cfg_(cfg) {
     const EngineSelection es = resolveEngine(cfg_.dnn_engine);
     if(es.conflict) {
@@ -141,7 +141,7 @@ PedestrianDetector::PedestrianDetector(const ProjConfig &cfg)
 }
 
 // 预处理
-cv::Mat PedestrianDetector::preprocess(const cv::Mat &image, LetterBoxInfo &lb_info) {
+cv::Mat OpenCvDnnDetector::preprocess(const cv::Mat &image, LetterBoxInfo &lb_info) {
     if (image.empty()) {
         throw std::invalid_argument("The input image can't be empty!");
     }
@@ -183,7 +183,7 @@ cv::Mat PedestrianDetector::preprocess(const cv::Mat &image, LetterBoxInfo &lb_i
 }
 
 // 后处理
-std::vector<Detection> PedestrianDetector::postprocess(const cv::Mat &output, const LetterBoxInfo &lb_info,
+std::vector<Detection> OpenCvDnnDetector::postprocess(const cv::Mat &output, const LetterBoxInfo &lb_info,
                                                        const cv::Size &original_size) const {
     if (output.empty()) {
         throw InferenceError("DNN output is empty");
@@ -211,11 +211,11 @@ std::vector<Detection> PedestrianDetector::postprocess(const cv::Mat &output, co
     const int kOutDim = output.size[1];
     const int kNumAnchors = output.size[2];
     const int num_classes = kOutDim - 4;
-    if (cfg_.person_class_id < 0 || cfg_.person_class_id >= num_classes) {
-        throw InferenceError("person_class_id=" + std::to_string(cfg_.person_class_id)
+    if (cfg_.target_class_id < 0 || cfg_.target_class_id >= num_classes) {
+        throw InferenceError("target_class_id=" + std::to_string(cfg_.target_class_id)
                              + " out of range [0, " + std::to_string(num_classes - 1) + "]");
     }
-    const int person_row = 4 + cfg_.person_class_id;
+    const int target_row = 4 + cfg_.target_class_id;
 
     const float *data = output.ptr<float>(0);
 
@@ -225,22 +225,22 @@ std::vector<Detection> PedestrianDetector::postprocess(const cv::Mat &output, co
     boxes.reserve(64);
     confidences.reserve(64);
     for (int i = 0; i < kNumAnchors; ++i) {
-        const float person_score = data[person_row * kNumAnchors + i];
-        if (person_score < cfg_.conf_threshold) {
+        const float target_score = data[target_row * kNumAnchors + i];
+        if (target_score < cfg_.conf_threshold) {
             continue;
         }
-        bool is_person_max = true;
+        bool is_target_max = true;
         for (int c = 0; c < num_classes; ++c) {
-            if (c == cfg_.person_class_id) {
+            if (c == cfg_.target_class_id) {
                 continue;
             }
             const float s = data[(4 + c) * kNumAnchors + i];
-            if (s > person_score || (s == person_score && c < cfg_.person_class_id)) {
-                is_person_max = false;
+            if (s > target_score || (s == target_score && c < cfg_.target_class_id)) {
+                is_target_max = false;
                 break;
             }
         }
-        if (!is_person_max) {
+        if (!is_target_max) {
             continue;
         }
         const float cx = data[0 * kNumAnchors + i];
@@ -263,7 +263,7 @@ std::vector<Detection> PedestrianDetector::postprocess(const cv::Mat &output, co
         }
 
         boxes.emplace_back(cv::Rect(left, top, right - left, bottom - top));
-        confidences.emplace_back(person_score);
+        confidences.emplace_back(target_score);
     }
 
     std::vector<Detection> detections;
@@ -278,14 +278,14 @@ std::vector<Detection> PedestrianDetector::postprocess(const cv::Mat &output, co
         Detection det;
         det.box = boxes[idx];
         det.confidence = confidences[idx];
-        det.class_id = cfg_.person_class_id;
+        det.class_id = cfg_.target_class_id;
         detections.emplace_back(det);
     }
     return detections;
 }
 
 // 接口
-std::vector<Detection> PedestrianDetector::detect(const cv::Mat &image) {
+std::vector<Detection> OpenCvDnnDetector::detect(const cv::Mat &image) {
     LetterBoxInfo lb_info;
     std::vector<Detection> result;
 

@@ -20,7 +20,7 @@ struct ProjConfig {
     int input_height = 640;
 
     // 类别过滤
-    int person_class_id = 0;
+    int target_class_id = 0;
 
     // DNN 引擎选择
     DnnEngine dnn_engine = DnnEngine::Auto;

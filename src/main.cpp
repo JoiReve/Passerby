@@ -1,5 +1,5 @@
 // main.cpp
-#include "PedestrianDetector.hpp"
+#include "OpenCvDnnDetector.hpp"
 #include "ProjConfig.hpp"
 #include "FrameReaderFactory.hpp"
 #include "StageTimeTracker.hpp"
@@ -12,8 +12,13 @@
 #include <iostream>
 #include <cstdio>
 #include <cmath>
+#include <cstddef>
+#include <exception>
 #include <fstream>
 #include <iomanip>
+#include <memory>
+#include <string>
+#include <vector>
 
 #ifndef PROJECT_VERSION
 #define PROJECT_VERSION "unknown"
@@ -21,7 +26,7 @@
 
 namespace {
 
-constexpr auto kWindowName = "Pedestrian Detector";
+constexpr auto kWindowName = "Passerby";
 
 constexpr double kMaxDisplayWidth = 1280.0;
 
@@ -220,9 +225,9 @@ int run(const ProjConfig& cfg, const CLIOptions& clio) {
         return -1;
     }
 
-    std::unique_ptr<PedestrianDetector> pd;
+    std::unique_ptr<OpenCvDnnDetector> pd;
     try {
-        pd = std::make_unique<PedestrianDetector>(cfg);
+        pd = std::make_unique<OpenCvDnnDetector>(cfg);
     } catch (const std::exception &e) {
         std::cerr << "加载模型失败: " << e.what() << "\n";
         fr->release();

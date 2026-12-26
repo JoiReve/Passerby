@@ -10,7 +10,7 @@ enum class DnnEngine {
     Ort         // ONNX Runtime 引擎
 };
 
-// OpenCV 的 ENGINE_* 映射放在 PedestrianDetector.cpp，
+// OpenCV 的 ENGINE_* 映射放在 OpenCvDnnDetector.cpp，
 // 避免 ProjConfig 间接依赖 OpenCV DNN。
 
 inline const char* toStr(DnnEngine e) {

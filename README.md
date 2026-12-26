@@ -10,7 +10,7 @@ C++ 推理管线，当前负载为 YOLOv8n (ONNX) 行人检测，使用 OpenCV D
 
 - **图片 / 视频统一输入**：`FrameReader` 抽象接口 + `FrameReaderFactory` 工厂按扩展名自动分派。
 - **手动编排推理链路**：LetterBox 预处理 → `blobFromImage` → 前向推理 → 输出解码 → NMS → 绘制。
-- **单类别检测**：只保留 COCO 的 `person` 类（`class_id = 0`）。
+- **单类别检测**：只保留 `ProjConfig::target_class_id` 指定的类别（默认 0，即 COCO 的 `person`）。
 - **DNN 引擎可选**：`--engine auto|new|classic|ort`；启动时打印 OpenCV 版本、请求 / 有效 engine、layers、ORT/CUDA 可用性。
 - **无头运行**：`--no-show` 不创建窗口，适用于服务器 / SSH。
 - **逐帧 CSV**：`--dump` 写出 `id,x,y,w,h,score`，无检测的帧写哨兵行。
@@ -100,7 +100,7 @@ cmake --preset release -DOpenCV_DIR=/usr/local/lib/cmake/opencv5
 1. **LetterBox**：等比缩放并填充 114 灰边到 640×640，记录 `scale / pad_w / pad_h`。
 2. **Blob**：`blobFromImage` 做 `1/255` 归一化、BGR→RGB、NCHW 组装。
 3. **Forward**：`cv::dnn::Net::forward()` 得到 `[1, 84, 8400]`。
-4. **Decode + NMS**：还原到原图坐标，过滤非 `person`，`cv::dnn::NMSBoxes` 去重。
+4. **Decode + NMS**：还原到原图坐标，过滤非目标类别（默认 `person`），`cv::dnn::NMSBoxes` 去重。
 5. **输出**：窗口绘制、`--dump` 写 CSV，或 `--no-show` 只跑推理链路。
 
 ## 性能观测
@@ -123,7 +123,7 @@ Passerby/
 │   ├── CountingAllocator.hpp
 │   ├── DnnEngine.hpp
 │   ├── ProjConfig.hpp
-│   ├── PedestrianDetector.hpp
+│   ├── OpenCvDnnDetector.hpp
 │   ├── StageTimeTracker.hpp
 │   ├── FrameReader.hpp
 │   ├── ImageFrameReader.hpp
@@ -131,7 +131,7 @@ Passerby/
 │   └── FrameReaderFactory.hpp
 ├── src/
 │   ├── main.cpp
-│   ├── PedestrianDetector.cpp
+│   ├── OpenCvDnnDetector.cpp
 │   ├── CountingAllocator.cpp
 │   ├── StageTimeTracker.cpp
 │   ├── ImageFrameReader.cpp

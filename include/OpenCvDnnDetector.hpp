@@ -1,4 +1,4 @@
-// PedestrianDetector.hpp
+// OpenCvDnnDetector.hpp
 #pragma once
 
 #include "ProjConfig.hpp"
@@ -31,7 +31,7 @@ struct Detection {
     int class_id;
 };
 
-class PedestrianDetector {
+class OpenCvDnnDetector {
 private:
     cv::dnn::Net net_;
 
@@ -51,7 +51,7 @@ private:
     bool lb_cached_ = false;
 
 public:
-    PedestrianDetector(const ProjConfig &cfg);
+    OpenCvDnnDetector(const ProjConfig &cfg);
 
     std::vector<Detection> detect(const cv::Mat &image);
 

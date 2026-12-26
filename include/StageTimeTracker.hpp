@@ -5,8 +5,7 @@
 #include <mutex>
 #include <string>
 #include <chrono>
-#include <vector>
-#include <utility>
+#include <cstddef>
 
 struct Statistics {
     double total_ms = 0.0;
